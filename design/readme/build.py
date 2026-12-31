@@ -1,7 +1,7 @@
-"""Builds every artwork of the profile README: one day in the desert.
+"""Builds every artwork of the profile README: the portfolio's book, open on a desk.
 
     pip install fonttools brotli pillow numpy scipy
-    python dunes.py     only when the sand itself changes
+    python desk.py      only when the wood itself changes
     python build.py     writes docs/readme/*.svg
 """
 import base64
@@ -22,13 +22,14 @@ HERE = Path(__file__).parent
 SRC = HERE / "src"
 OUT = HERE.parent.parent / "docs" / "readme"
 
-ORANGE, RED, CREAM, INK, NIGHT = "#ff6b35", "#c4161c", "#f3eee6", "#17120f", "#0b0b10"
-DEEP = "#7d0c12"
+ORANGE, EMBER, CREAM, INK, NIGHT = "#ff6b35", "#b93c10", "#f3eee6", "#17120f", "#0b0b10"
+PAPER = "#fbf9f5"
 
 FACES = {
     "X": ("sofia-sans-extra-condensed-latin.woff2", 900),   # giant letters, drawn as outlines
     "S": ("sofia-sans-extra-condensed-latin.woff2", 750),   # names and stacks
-    "F": ("figtree-latin.woff2", 550),                      # sentences
+    "F": ("figtree-latin.woff2", 500),                      # sentences
+    "L": ("figtree-latin.woff2", 300),                      # light headlines
 }
 
 
@@ -147,7 +148,7 @@ class Art:
         print(f"{f.name:16}{f.stat().st_size / 1024:6.0f} KB")
 
 
-# ---------------------------------------------------------------- the desert
+# ---------------------------------------------------------------- paper, book and desk
 
 def lin(id, stops, x2=0, y2=1):
     s = "".join(f'<stop offset="{o}" stop-color="{c}"' + (f' stop-opacity="{a[0]}"' if a else "") + "/>"
@@ -160,83 +161,108 @@ def rad(id, stops):
     return f'<radialGradient id="{id}">{s}</radialGradient>'
 
 
-def sky(a, stops, sun=None, sun_cols=("#ff4a2b", "#e3231b"), glow="#ff8a4a", cls=""):
-    a.defs += [lin("sky", stops), f'<clipPath id="fr"><rect y="{a.top}" width="{a.w}" height="{a.h - a.top}" rx="14"/></clipPath>']
-    a.add('<g clip-path="url(#fr)">', f'<rect width="{a.w}" height="{a.h}" fill="url(#sky)"/>')
-    if sun:
-        x, y, r = sun
-        a.defs += [lin("sun", [(0, sun_cols[0]), (1, sun_cols[1])]),
-                   rad("glow", [(0, glow, .75), (.45, glow, .28), (1, glow, 0)])]
-        a.add(f'<g class="{cls}"><circle cx="{x}" cy="{y}" r="{r * 2.3:g}" fill="url(#glow)"/>'
-              f'<circle cx="{x}" cy="{y}" r="{r}" fill="url(#sun)"/></g>')
+def frame(a, fill):
+    a.defs.append(f'<clipPath id="fr"><rect width="{a.w}" height="{a.h}" rx="14"/></clipPath>')
+    a.add('<g clip-path="url(#fr)">', f'<rect width="{a.w}" height="{a.h}" fill="{fill}"/>')
 
 
-def dunes(name, y, h):
-    return f'<image href="{data(f"dunes/{name}.webp")}" x="0" y="{y}" width="1000" height="{h}"/>'
+def desk(a, flip=False):
+    """Wood, and the soft shadow every object shares."""
+    frame(a, "#5b3420")
+    turn = f' transform="translate(1000 {a.h}) scale(-1 -1)"' if flip else ""
+    a.add(f'<image href="{data("desk/wood.webp")}" width="1000" height="{a.h}" preserveAspectRatio="none"{turn}/>')
+    a.defs += ['<filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>']
 
 
-def birds(a, spots, color, dur=26):
-    a.css.append(
-        "@keyframes fly{from{transform:translate(-160px,30px)}to{transform:translate(1160px,-50px)}}"
-        "@keyframes f1{0%,49%{opacity:1}50%,100%{opacity:0}}@keyframes f2{0%,49%{opacity:0}50%,100%{opacity:1}}"
-        f".fly{{animation:fly {dur}s linear -9s infinite}}.f1{{animation:f1 .7s linear infinite}}"
-        ".f2{opacity:0;animation:f2 .7s linear infinite}")
-    up, down = "M-17-6Q-9-12 0 0Q9-12 17-6Q8-7 0 5Q-8-7-17-6Z", "M-17 5Q-9-4 0 0Q9-4 17 5Q8 0 0 5Q-8 0-17 5Z"
-    g = "".join(
-        f'<g transform="translate({x},{y}) scale({s})" fill="{color}">'
-        f'<path class="f1" style="animation-delay:-{i * .23:.2f}s" d="{up}"/>'
-        f'<path class="f2" style="animation-delay:-{i * .23:.2f}s" d="{down}"/></g>'
-        for i, (x, y, s) in enumerate(spots))
-    return f'<g class="fly">{g}</g>'
+def mug(a, x, y, r=92, handle=-40):
+    a.css.append("@keyframes steam{0%{opacity:0;transform:translateY(16px)}35%{opacity:.28}100%{opacity:0;transform:translateY(-46px)}}"
+                 ".steam{opacity:0;animation:steam 5s ease-in-out infinite}")
+    a.defs += [lin("cup", [(0, "#ffffff"), (1, "#cfc6ba")], 1, 1), lin("cof", [(0, "#2a1512"), (1, "#4c2a21")], 1, 1)]
+    a.add(f'<ellipse cx="{x + 16}" cy="{y + 22}" rx="{r + 6}" ry="{r + 2}" fill="#1c0d06" opacity=".5" filter="url(#soft)"/>'
+          f'<g transform="rotate({handle} {x} {y})"><rect x="{x - r - 44}" y="{y - 17}" width="70" height="34" rx="17" fill="#ded6ca"/></g>'
+          f'<circle cx="{x}" cy="{y}" r="{r}" fill="url(#cup)"/><circle cx="{x}" cy="{y}" r="{r - 13}" fill="#b5a99b"/>'
+          f'<circle cx="{x}" cy="{y + 3}" r="{r - 17}" fill="url(#cof)"/>'
+          + "".join(f'<path class="steam" style="animation-delay:-{i * 1.7}s" d="M{x - 26 + i * 26} {y + 18}q-14-18 0-34t0-34" '
+                    f'fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" filter="url(#soft)"/>' for i in range(3)))
 
 
-def wind(a, rows, color="#ffe0c2"):
-    """Loose sand carried low over the ground."""
-    a.css.append("@keyframes blow{from{transform:translateX(-420px)}to{transform:translateX(1100px)}}"
-                 ".blow{animation:blow 9s linear infinite}")
-    a.defs.append(lin("wd", [(0, color, 0), (.6, color, .55), (1, color, 0)], 1, 0))
-    return "".join(
-        f'<rect class="blow" style="animation-duration:{d}s;animation-delay:-{d * p:.1f}s" x="0" y="{y}" '
-        f'width="{w}" height="{t}" rx="{t / 2}" fill="url(#wd)" opacity=".7"/>'
-        for y, w, t, d, p in rows)
+def pencil(a, x, y, length, rot):
+    a.add(f'<g transform="translate({x},{y}) rotate({rot})"><rect x="8" y="10" width="17" height="{length}" fill="#1c0d06" opacity=".5" filter="url(#soft)"/>'
+          f'<path d="M0 34L9 0L18 34Z" fill="#e8c08c"/><path d="M6 11L9 0L12 11Z" fill="{INK}"/>'
+          f'<rect y="34" width="18" height="{length - 62}" fill="#241d19"/><rect x="4" y="34" width="4" height="{length - 62}" fill="#5a4c43"/>'
+          f'<rect y="{length - 28}" width="18" height="12" fill="#b8b0a6"/><rect y="{length - 16}" width="18" height="18" rx="4" fill="{ORANGE}"/></g>')
 
 
-def post(a, x, top, foot, w=26, shadow=(150, 46), dark=.42):
-    """A red post with a lit side, its shadow on the sand and the sand piled at its foot."""
-    if "pst" not in "".join(a.defs):
-        a.defs += [lin("pst", [(0, "#e0342a"), (.62, RED), (.63, DEEP), (1, DEEP)], 1, 0),
-                   '<filter id="soft" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="5"/></filter>']
-    sx, sy = shadow
-    return (f'<path d="M{x - w / 2} {foot}L{x + w / 2} {foot}L{x + w / 2 + sx} {foot + sy}L{x - w / 2 + sx - 8} {foot + sy + 6}Z" '
-            f'fill="#4a0d0c" opacity="{dark}" filter="url(#soft)"/>'
-            f'<rect x="{x - w / 2}" y="{top}" width="{w}" height="{foot - top}" fill="url(#pst)"/>')
+def plant(a, x, y, rots, s=1.0):
+    a.css.append("@keyframes sway{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.8deg)}}.sway{animation:sway 7s ease-in-out infinite}")
+    a.defs.append(lin("lf", [(0, "#6fae5d"), (.5, "#4c8a45"), (.51, "#3f783b"), (1, "#2f6230")], 0, 1))
+    leaf = "M0 0C40-44 150-52 236-6C150 40 44 40 0 0Z"
+    a.add(f'<g transform="translate({x},{y}) scale({s})">' + "".join(
+        f'<g transform="rotate({r})"><path d="{leaf}" transform="translate(10,20)" fill="#1c0d06" opacity=".42" filter="url(#soft)"/>'
+        f'<g class="sway" style="animation-delay:-{i * 2.1}s"><path d="{leaf}" fill="url(#lf)"/>'
+        f'<path d="M6 0Q120-10 226-6" fill="none" stroke="#9ccb86" stroke-width="2.5"/></g></g>' for i, r in enumerate(rots)) + "</g>")
 
 
-def mound(x, y, w, color):
-    return (f'<path d="M{x - w} {y + 10}C{x - w * .5} {y + 8} {x - w * .35} {y - 16} {x} {y - 15}'
-            f'C{x + w * .4} {y - 14} {x + w * .5} {y + 7} {x + w} {y + 10}Z" fill="{color}"/>')
+def snapshot(a, x, y, w, rot, img, iw, ih):
+    """A loose photo of another project, half under the book."""
+    h = w * .68
+    a.add(f'<g transform="translate({x},{y}) rotate({rot})"><rect x="8" y="12" width="{w}" height="{h + 34}" fill="#1c0d06" opacity=".5" filter="url(#soft)"/>'
+          f'<rect width="{w}" height="{h + 34}" fill="{PAPER}"/><svg x="14" y="14" width="{w - 28}" height="{h - 14}" viewBox="0 0 {iw} {ih}" preserveAspectRatio="xMidYMid slice">'
+          f'<image href="{data(img)}" width="{iw}" height="{ih}"/></svg></g>')
 
 
-def board(x, y, w, h, face_fill, b=16, depth=14, r=10, edge=RED, side=DEEP, dirx=1):
-    """A thick plate: red frame, visible side, coloured face."""
-    d = depth * dirx
-    return (f'<path d="M{x} {y + r}L{x + d} {y + r - depth}H{x + w + d - (r if dirx > 0 else 0)}'
-            f'Q{x + w + d} {y - depth} {x + w + d} {y + r - depth}V{y + h - depth - r}L{x + w} {y + h - r}Z" fill="{side}"/>'
-            f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{edge}"/>'
-            f'<rect x="{x + 3}" y="{y + 3}" width="{w - 6}" height="{h - 6}" rx="{r - 2}" fill="none" stroke="#ff7a5c" stroke-opacity=".55" stroke-width="2"/>'
-            f'<rect x="{x + b}" y="{y + b}" width="{w - 2 * b}" height="{h - 2 * b}" rx="{max(r - 6, 2)}" fill="{face_fill}"/>')
+class Book:
+    """An open book. Pages are drawn in place; the left one arrives as the leaf turns."""
+
+    def __init__(self, a, x, y, w, h, left=PAPER, right=PAPER):
+        self.a, self.x, self.y, self.w, self.h = a, x, y, w, h
+        self.p = p = w / 2 - 12                       # page width
+        self.g = g = x + w / 2                        # gutter
+        top, bot = y + 12, y + h - 12
+        self.top, self.bot = top, bot
+        # paper rises a little on its way to the gutter
+        self.shape = {
+            -1: f"M{g} {top + 5}C{g - 40} {top - 7} {g - 120} {top - 1} {g - p} {top}V{bot}C{g - 120} {bot - 1} {g - 40} {bot - 7} {g} {bot + 5}Z",
+            1: f"M{g} {top + 5}C{g + 40} {top - 7} {g + 120} {top - 1} {g + p} {top}V{bot}C{g + 120} {bot - 1} {g + 40} {bot - 7} {g} {bot + 5}Z"}
+        self.fill = {-1: left, 1: right}
+        a.defs += [f'<clipPath id="pl"><path d="{self.shape[-1]}"/></clipPath>', f'<clipPath id="pr"><path d="{self.shape[1]}"/></clipPath>',
+                   lin("gl", [(0, "#2a160c", 0), (.72, "#2a160c", 0), (.93, "#2a160c", .16), (1, "#2a160c", .46)], 1, 0),
+                   lin("gr", [(0, "#2a160c", .4), (.05, "#2a160c", .14), (.2, "#2a160c", 0), (1, "#2a160c", .04)], 1, 0),
+                   lin("leaf", [(0, "#cfc3b3"), (.25, "#fffdf9"), (1, "#e9e1d6")], 1, 0)]
+        a.css.append(
+            f".lf,.pg{{transform-box:view-box;transform-origin:{g:g}px {y + h / 2:g}px}}"
+            "@keyframes lf{0%{transform:none}100%{transform:scaleX(0) skewY(-9deg)}}"
+            "@keyframes pg{0%{transform:scaleX(0) skewY(9deg)}100%{transform:none}}"
+            ".lf{transform:scaleX(0);animation:lf .75s cubic-bezier(.55,0,.9,.5) .35s both}"
+            ".pg{animation:pg .85s cubic-bezier(.1,.5,.3,1) 1.1s both}")
+        a.add(f'<rect x="{x + 12}" y="{y + 18}" width="{w}" height="{h}" rx="8" fill="#1c0d06" opacity=".62" filter="url(#soft)"/>'
+              f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="7" fill="#1b1512"/>'
+              f'<rect x="{x + 1.5}" y="{y + 1.5}" width="{w - 3}" height="{h - 3}" rx="6" fill="none" stroke="#5a4a40" stroke-width="1.5"/>')
+        # the pages underneath, seen as thin lines at the edges
+        for i in (6, 3):
+            a.add(f'<rect x="{g - p - i}" y="{top + i * .5}" width="{2 * p + 2 * i}" height="{bot - top - i * .2}" rx="2" fill="{"#d8cdbd" if i == 6 else "#eee6da"}"/>')
+        a.add(f'<path d="{self.shape[-1]}" fill="#f1eadf"/><path d="{self.shape[-1]}" fill="url(#gl)"/>')
+
+    def page(self, side, *marks):
+        a, k = self.a, ("pl", "gl") if side < 0 else ("pr", "gr")
+        cls = ' class="pg"' if side < 0 else ""
+        a.add(f'<g{cls}><path d="{self.shape[side]}" fill="{self.fill[side]}"/><g clip-path="url(#{k[0]})">', *marks,
+              f'</g><path d="{self.shape[side]}" fill="url(#{k[1]})"/></g>')
+        if side > 0:
+            a.add(f'<path class="lf" d="{self.shape[1]}" fill="url(#leaf)"/>')
+
+    def left(self, pad=32):
+        return self.g - self.p + pad
+
+    def right(self, pad=40):
+        return self.g + pad
 
 
-def letters(a, text, size, x, y, face_fill, side_fill, depth=16, dx=1.0, dy=-.55, cls="", stagger=0.0, delay=0.0, pid="l"):
-    """Solid letters standing in the sand. Returns markup and width."""
-    paths, w = glyphs(text, size, track=size * .012)
-    out = []
-    for i, d in enumerate(paths):
-        a.defs.append(f'<path id="{pid}{i}" d="{d}"/>')
-        side = "".join(f'<use href="#{pid}{i}" x="{k * dx:g}" y="{k * dy:g}"/>' for k in range(depth, 0, -1))
-        st = f' style="animation-delay:{delay + i * stagger:.2f}s"' if cls else ""
-        out.append(f'<g class="{cls}"{st}><g fill="{side_fill}">{side}</g><use href="#{pid}{i}" fill="{face_fill}"/></g>')
-    return f'<g transform="translate({x},{y})">{"".join(out)}</g>', w
+def built_with(a, x, y, items, w, ink=INK, slash=ORANGE, size=40, lead=1.24, rule="#17120f"):
+    """The page that lists the stack."""
+    m, n = a.flow(x, y + 58, items, size, w, ink, slash, lead)
+    return (a.text(x, y, "Built with", 30, "F", slash if ink != INK else EMBER)
+            + f'<rect x="{x}" y="{y + 14}" width="{w}" height="2" fill="{rule}" opacity=".3"/>' + m)
 
 
 def word(text, size, x, y, fill):
@@ -254,237 +280,163 @@ def cap(size):
     return f["OS/2"].sCapHeight / f["head"].unitsPerEm * size
 
 
-# ---------------------------------------------------------------- 1. sunrise
+# ---------------------------------------------------------------- 1. opening
 
 def hero():
-    a = Art("hero", 1000, 700, "Sunrise over orange dunes. MATHEUS BEIRUTH rises from the sand in giant red letters, "
-            "with his 3D character in front. Python, Java, TypeScript, React.")
-    a.top = 64
-    sky(a, [(0.08, "#f3eee6"), (.35, "#ffdcbc"), (.56, "#ffae7e")], (806, 274, 178), cls="rise")
-    a.add(birds(a, [(0, 144, 1.1), (50, 122, .8), (84, 160, .7)], "#5b1512"))
-    a.add(dunes("dawn", 280, 420))
-    a.defs += [lin("fc", [(0, "#e2332a"), (1, "#b01218")]), lin("sd", [(0, "#ff8a4f"), (1, "#8f1014")])]
-    w = 606
-    s1, s2 = fit("MATHEUS", w), fit("BEIRUTH", w)
-    y2 = 526
-    y1 = y2 - cap(s2) - 26
-    l1, _ = letters(a, "MATHEUS", s1, 36, y1, "url(#fc)", "url(#sd)", 16, cls="up", stagger=.07, delay=.5, pid="m")
-    l2, _ = letters(a, "BEIRUTH", s2, 36, y2, "url(#fc)", "url(#sd)", 16, cls="up", stagger=.07, delay=.15, pid="b")
-    a.add(l1, l2)
-    # the long shadow of the last line, thrown toward the viewer
-    a.defs += [lin("shm", [(0, "#fff", 0), (.45, "#fff", .9), (1, "#fff", 1)]),
-               f'<mask id="sh"><rect x="-500" y="-{cap(s2):.0f}" width="1600" height="{cap(s2):.0f}" fill="url(#shm)"/></mask>',
-               '<filter id="bl"><feGaussianBlur stdDeviation="3"/></filter>']
-    use = "".join(f'<use href="#b{i}"/>' for i in range(7))
-    a.add(dunes("dawn-front", 280, 420))
-    a.add(f'<g class="shade" transform="translate(36,{y2 - 4}) skewX(24) scale(1,-.62)" opacity=".34" fill="#5a0f10" '
-          f'filter="url(#bl)"><g mask="url(#sh)">{use}</g></g>')
-    a.add(wind(a, [(548, 260, 3, 8, .2), (600, 380, 4, 11, .7), (652, 300, 3, 7, .5)]))
-    # the line of languages on a cream plate
-    a.add(f'<g class="plate">{post(a, 110, 640, 712, 20, (40, 10), 0)}{post(a, 530, 640, 712, 20, (40, 10), 0)}'
-          + board(36, 566, 560, 92, CREAM, 10, 9))
-    a.add(a.flow(316, 628, ["Python", "Java", "TypeScript", "React"], 48, 560, INK, ORANGE, anchor="middle")[0], "</g>")
-    a.add(f'<g class="me"><ellipse cx="800" cy="702" rx="200" ry="26" fill="#4a0d0c" opacity=".35"/>'
-          f'<image href="{data("chibi.webp")}" x="536" y="222" width="520" height="482"/></g>')
-    a.add('<rect class="dawn" width="1000" height="700" fill="#4a0f16" opacity="0"/></g>')
+    a = Art("hero", 1000, 640, "MATHEUS in orange and BEIRUTH in black, in giant letters on cream paper, with his 3D character in front. "
+            "From the interface to the data layer. Python, Java, TypeScript, React.")
+    frame(a, CREAM)
+    s1, s2 = fit("MATHEUS", 640), fit("BEIRUTH", 690)
+    y1 = 40 + cap(s1)
+    y2 = y1 + 20 + cap(s2)
+    n = 0
+    for text, size, x, y, col in (("MATHEUS", s1, 36, y1, ORANGE), ("BEIRUTH", s2, 964 - 690, y2, INK)):
+        for i, d in enumerate(glyphs(text, size, track=size * .012)[0]):
+            a.add(f'<path class="ln" style="animation-delay:{n * .07:.2f}s,{1.1 + n * .05:.2f}s" transform="translate({x},{y:g})" d="{d}" fill="{col}" '
+                  f'stroke="{col}" stroke-width="2.5" pathLength="1" stroke-dasharray="1"/>')
+            n += 1
+    m, k = a.para(38, 430, "From the interface to the data layer.", 46, 250, 1.14, "L")
+    a.add('<g class="in">', m, f'<rect x="38" y="610" width="70" height="4" fill="{ORANGE}"/></g>')
+    # the letter
+    a.defs.append('<filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>')
+    a.add('<g class="card"><g transform="rotate(-2 820 520)">'
+          '<rect x="690" y="412" width="276" height="260" fill="#6b4a33" opacity=".28" filter="url(#soft)"/>'
+          f'<rect x="684" y="398" width="276" height="280" fill="{PAPER}"/>')
+    for i, t in enumerate(("Python", "Java", "TypeScript", "React")):
+        a.add(a.text(712, 448 + i * 53, t, 49, "S"), f'<rect x="712" y="{461 + i * 53}" width="222" height="2" fill="{INK}" opacity=".16"/>'
+              f'<circle cx="926" cy="{434 + i * 53}" r="7" fill="{ORANGE}"/>')
+    a.add('</g></g>')
+    a.add(f'<g class="me"><image href="{data("chibi.webp")}" x="296" y="276" width="404" height="375"/></g></g>')
     a.css.append(
-        "@keyframes rise{from{transform:translateY(330px)}}@keyframes up{from{transform:translateY(430px)}}"
-        "@keyframes dawn{from{opacity:.72}to{opacity:0}}@keyframes me{from{transform:translateY(500px)}}"
-        "@keyframes in{from{opacity:0}}@keyframes pl{from{transform:translateY(160px)}}"
-        ".rise{animation:rise 3.4s cubic-bezier(.16,.8,.3,1) both}"
-        ".up{animation:up 1.9s cubic-bezier(.2,.85,.25,1) both}"
-        ".dawn{animation:dawn 3s ease-out both}.shade{animation:in 1.4s ease-out 1.9s both}"
-        ".me{animation:me 1.5s cubic-bezier(.2,.9,.25,1) .9s both}"
-        ".plate{animation:pl 1.1s cubic-bezier(.2,.9,.25,1) 1.7s both}")
+        "@keyframes ln{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}@keyframes fl{from{fill-opacity:0}to{fill-opacity:1}}"
+        "@keyframes in{from{opacity:0;transform:translateY(24px)}}@keyframes me{from{transform:translateY(400px)}}"
+        "@keyframes card{from{transform:translateY(300px) rotate(8deg)}}"
+        ".ln{animation:ln 1.1s ease-in-out both,fl .5s ease-out both}"
+        ".me{animation:me 1.1s cubic-bezier(.2,.9,.25,1) 1.5s both}.in{animation:in .8s ease-out 2.1s both}"
+        ".card{transform-origin:820px 640px;animation:card .9s cubic-bezier(.2,.9,.25,1) 2.2s both}")
     a.save()
 
 
 # ---------------------------------------------------------------- 2. buttons
 
 def buttons():
-    for name, dark in (("Portfolio", 1), ("LinkedIn", 0), ("CV", 1), ("Projects", 0)):
-        a = Art(f"btn-{name.lower()}", 240, 112, name)
-        a.add(f'<rect x="52" y="80" width="14" height="32" fill="{DEEP}"/><rect x="174" y="80" width="14" height="32" fill="{DEEP}"/>',
-              '<g class="b">', board(4, 12, 222, 80, RED if dark else CREAM, 8, 9, 8))
-        a.add(a.text(115, 71, name, 58, "S", CREAM if dark else INK, "middle"), "</g>")
+    for name, dark in (("Portfolio", 1), ("LinkedIn", 0), ("CV", 0), ("Projects", 0)):
+        a = Art(f"btn-{name.lower()}", 240, 88, name)
+        bg, fg, dot, arrow = (ORANGE, INK, INK, CREAM) if dark else (INK, CREAM, ORANGE, INK)
+        a.add(f'<rect x="2" y="4" width="236" height="80" rx="40" fill="{bg}"/><rect x="2.5" y="4.5" width="235" height="79" rx="39.5" fill="none" stroke="#f3eee6" stroke-opacity=".28"/>',
+              a.text(30, 60, name, 47, "S", fg),
+              f'<circle cx="198" cy="44" r="30" fill="{dot}"/><path d="M188 54L208 34M192 34H208V50" fill="none" stroke="{arrow}" stroke-width="5"/>')
         a.save()
 
 
-# ---------------------------------------------------------------- 3. the five signs
+# ---------------------------------------------------------------- 3. five spreads of the same book
 
 def trackio():
-    a = Art("trackio", 1000, 900, "")
-    a.label = TEXT["trackio"]
-    sky(a, [(0, "#f6efe4"), (.5, "#ffe0c0")], (118, 150, 92), cls="s")
-    a.add(birds(a, [(0, 50, .9), (52, 34, .7)], "#7a2a1c", 30))
-    a.add(dunes("morning", 470, 430))
-    a.add(post(a, 240, 640, 838, 30, (210, 44)), post(a, 760, 640, 838, 30, (210, 44)))
-    a.add(mound(246, 838, 80, "#f58e55"), mound(766, 838, 80, "#f3904f"))
-    a.add(board(44, 60, 896, 690, "#ffffff", 18, 18))
-    a.defs += [lin("tk", [(0, "#a33bf5"), (.55, "#3b63ff"), (1, "#0fa5e9")], 1, 0),
-               '<clipPath id="sc"><rect x="420" y="104" width="476" height="336" rx="10"/></clipPath>']
-    a.add(f'<rect x="62" y="78" width="860" height="10" fill="url(#tk)"/>')
-    w, tw = word("TRACKIO", 108, 92, 200, "url(#tk)")
-    a.add(w)
-    a.add(a.para(92, 266, "A task API with a Kanban board, a dashboard and 55 automated tests.", 35, 318, fill="#1f2937")[0])
-    a.add(f'<g clip-path="url(#sc)"><image class="pan" href="{data("screens/trackio.webp")}" x="420" y="104" width="640" height="404"/></g>'
-          '<rect x="420" y="104" width="476" height="336" rx="10" fill="none" stroke="#c7d2fe" stroke-width="3"/>')
-    a.add('<rect x="92" y="482" width="804" height="3" fill="url(#tk)" opacity=".5"/>')
-    a.add(a.flow(92, 536, STACK["trackio"], 41, 812, "#111827", "#7c3aed")[0])
-    a.add(wind(a, [(800, 300, 3, 9, .3), (862, 380, 4, 12, .8)]), "</g>")
-    a.css.append("@keyframes pan{0%,12%{transform:none}46%,58%{transform:translate(-164px,-68px)}92%,100%{transform:none}}"
-                 ".pan{animation:pan 16s ease-in-out infinite}")
+    a = Art("trackio", 1000, 780, TEXT["trackio"])
+    desk(a)
+    mug(a, 962, 44, 88, 200)
+    b = Book(a, 34, 58, 880, 650)
+    L, R = b.left(), b.right()
+    b.page(1, built_with(a, R, 122, STACK["trackio"], 354))
+    p, w = glyphs("TRACKIO", 1000)
+    size = 362 / w * 1000
+    b.page(-1, f'<rect x="{b.g - b.p}" y="60" width="{b.p}" height="290" fill="#02110f"/>'
+           f'<image href="{data("screens/book-trackio.webp")}" x="{b.g - b.p - 4}" y="66" width="{b.p + 6}" height="{(b.p + 6) * 558 / 900:.0f}"/>',
+           word("TRACKIO", size, L - 4, 350 + 24 + cap(size), INK)[0],
+           a.para(L, 524, "A task API with a Kanban board, a dashboard and 55 automated tests.", 33, 364)[0])
+    pencil(a, 946, 250, 420, 7)
+    a.add("</g>")
     a.save()
 
 
 def transflow():
-    a = Art("transflow", 1000, 960, TEXT["transflow"])
-    navy, indigo = "#0f172a", "#818cf8"
-    sky(a, [(0, "#fbf3e6"), (.5, "#ffe9d0")], (850, 96, 64), ("#ff5a38", "#ee2f20"))
-    a.add(dunes("noon", 530, 430))
-    a.add(post(a, 210, 330, 878, 30, (36, 40), .5), post(a, 710, 330, 878, 30, (36, 40), .5))
-    a.add(mound(214, 878, 76, "#f79a66"), mound(714, 878, 76, "#ef8f5d"))
-    # the arrow
-    a.add(f'<path d="M46 60H812Q820 60 826 66L938 188Q944 195 938 202L826 324Q820 330 812 330H46Q36 330 36 320V70Q36 60 46 60Z" fill="{DEEP}" transform="translate(14,-12)"/>'
-          f'<path d="M46 60H812Q820 60 826 66L938 188Q944 195 938 202L826 324Q820 330 812 330H46Q36 330 36 320V70Q36 60 46 60Z" fill="{RED}"/>'
-          f'<path d="M54 78H808L916 195L808 312H54Z" fill="{navy}"/>')
-    w, tw = word("TRANSFLOW", 118, 82, 186, "#ffffff")
-    a.add(w)
-    a.add(a.para(84, 236, "Rides become events, and a worker settles the driver's balance.", 35, 690, fill="#dbe2f5")[0])
-    x0 = 82 + tw + 34
-    a.add("".join(f'<path class="chev" style="animation-delay:{i * .22:.2f}s" d="M{x0 + i * 52} 108l34 40l-34 40h20l34-40l-34-40z" '
-                  f'fill="{c}"/>' for i, c in enumerate(("#6366f1", "#818cf8", "#34d399"))))
-    # the plate under it
-    a.add(board(66, 372, 868, 440, "#f8fafc", 16, 14))
-    a.defs.append('<clipPath id="sc"><rect x="96" y="404" width="410" height="376" rx="8"/></clipPath>')
-    a.add(f'<g clip-path="url(#sc)"><image class="pan" href="{data("screens/transflow.webp")}" x="96" y="404" width="1044" height="376"/></g>'
-          '<rect x="96" y="404" width="410" height="376" rx="8" fill="none" stroke="#c7d2fe" stroke-width="3"/>')
-    a.add(a.flow(532, 450, STACK["transflow"], 42, 376, navy, "#4f46e5")[0])
-    # a ride crossing the scene
-    a.add('<g class="ride"><ellipse cx="46" cy="926" rx="52" ry="7" fill="#4a0d0c" opacity=".4"/>'
-          f'<path d="M2 916V898Q2 890 12 889L26 887L38 872Q41 868 47 868H64Q69 868 72 872L82 888Q92 890 92 900V916Z" fill="{RED}"/>'
-          f'<path d="M34 887L43 875H53V887ZM58 875H64L72 887H58Z" fill="{CREAM}"/><rect x="2" y="900" width="90" height="5" fill="{CREAM}"/>'
-          f'<g fill="{INK}"><circle cx="22" cy="917" r="10"/><circle cx="73" cy="917" r="10"/></g>'
-          f'<g fill="{CREAM}"><circle cx="22" cy="917" r="4"/><circle cx="73" cy="917" r="4"/></g></g>')
-    a.add(wind(a, [(900, 300, 3, 9, .3), (944, 420, 4, 12, .8)]), "</g>")
-    a.css.append("@keyframes chev{0%,60%,100%{opacity:.28}20%{opacity:1}}.chev{animation:chev 1.6s linear infinite}"
-                 "@keyframes ride{from{transform:translateX(-120px)}to{transform:translateX(1020px)}}"
-                 ".ride{transform:translateX(420px);animation:ride 11s linear -3s infinite}"
-                 "@keyframes pan{0%,14%{transform:none}48%,62%{transform:translateX(-632px)}96%,100%{transform:none}}"
-                 ".pan{animation:pan 18s ease-in-out infinite}")
+    a = Art("transflow", 1000, 800, TEXT["transflow"])
+    desk(a, True)
+    plant(a, -40, 690, (-34, -4, 24), .8)
+    b = Book(a, 86, 52, 880, 682, left="#0f172a")
+    L, R = b.left(), b.right(0)
+    a.defs.append(f'<clipPath id="sc"><rect x="{R}" y="50" width="{b.p}" height="236"/></clipPath>')
+    b.page(1, f'<g clip-path="url(#sc)"><image class="pan" href="{data("screens/transflow.webp")}" x="{R - 132}" y="50" width="870" height="313"/></g>',
+           built_with(a, R + 40, 336, STACK["transflow"], 356, slash="#4f46e5"))
+    size = 364 / glyphs("TRANSFLOW", 1000)[1] * 1000
+    # a ride: from the request to the settled balance
+    road = f"M{L + 22} 300C{L + 90} 100 {L + 150} 110 {L + 190} 210S{L + 290} 350 {L + 344} 132"
+    b.page(-1, f'<path d="{road}" fill="none" stroke="#33406b" stroke-width="16" stroke-linecap="round"/>'
+           f'<path class="route" d="{road}" fill="none" stroke="#818cf8" stroke-width="5" stroke-dasharray="14 12" stroke-linecap="round"/>'
+           f'<circle cx="{L + 22}" cy="300" r="15" fill="#818cf8"/><circle cx="{L + 344}" cy="132" r="15" fill="#34d399"/>'
+           f'<circle class="ride" r="13" fill="#fff" stroke="#34d399" stroke-width="6" style="offset-path:path(\'{road}\')"/>',
+           word("TRANSFLOW", size, L - 2, 410 + cap(size), "#ffffff")[0],
+           a.para(L, 410 + cap(size) + 62, "Rides become events, and a worker settles the driver's balance.", 36, 360, fill="#dbe2f5")[0])
+    a.add("</g>")
+    a.css.append("@keyframes route{to{stroke-dashoffset:-104}}.route{animation:route 3s linear infinite}"
+                 "@keyframes ride{0%{offset-distance:0%}80%,100%{offset-distance:100%}}.ride{offset-distance:52%;animation:ride 6s ease-in-out infinite}"
+                 "@keyframes pan{0%,14%{transform:none}48%,62%{transform:translateX(-310px)}96%,100%{transform:none}}"
+                 ".pan{animation:pan 18s ease-in-out 3s infinite}")
     a.save()
 
 
 def gestao():
-    a = Art("gestao-ativa", 1000, 1000, TEXT["gestao-ativa"])
+    a = Art("gestao-ativa", 1000, 850, TEXT["gestao-ativa"])
     green = "#22c55e"
-    sky(a, [(0, "#ffe9cf"), (.5, "#ffc592")], (884, 190, 78), ("#ff5230", "#e8281c"))
-    a.add(birds(a, [(0, 40, .8), (44, 26, .6)], "#6b1d14", 34))
-    a.add(dunes("afternoon", 570, 430))
-    for x in (52, 948):
-        a.add(post(a, x, 40, 936, 34, (-190, 44)))
-    a.add(mound(52, 938, 86, "#ff8a4c"), mound(948, 938, 86, "#8a3d22"))
-    a.add(f'<path d="M14 44L28 30H996L986 44Z" fill="#ff7a5c"/><rect x="14" y="44" width="972" height="38" rx="5" fill="{RED}"/>'
-          f'<rect x="14" y="72" width="972" height="10" fill="{DEEP}"/>')
-    a.add('<g class="swing">')
-    for x in (190, 810):
-        a.add("".join(f'<ellipse cx="{x}" cy="{90 + i * 17}" rx="{7 if i % 2 else 4}" ry="11" fill="none" stroke="{INK}" stroke-width="5"/>'
-                      for i in range(3)))
-    a.add(board(92, 134, 816, 768, "#050a07", 16, 14))
-    a.defs.append('<clipPath id="sc"><rect x="122" y="164" width="756" height="236" rx="8"/></clipPath>')
-    a.add(f'<g clip-path="url(#sc)"><image class="pan" href="{data("screens/gestao.webp")}" x="122" y="164" width="860" height="355"/></g>'
-          '<rect x="122" y="164" width="756" height="236" rx="8" fill="none" stroke="#14532d" stroke-width="3"/>')
-    w, tw = word("GESTÃO ATIVA", 104, 122, 512, green)
-    a.add(w)
-    a.add(a.para(124, 556, "Bank statements in, categorized spending and recurring charges out.", 34, 752, 1.18, fill="#e7f5ec")[0])
-    a.add(f'<rect x="124" y="618" width="752" height="3" fill="{green}" opacity=".5"/>')
-    a.add(a.flow(124, 667, STACK["gestao-ativa"], 40, 760, "#f1f5f2", green, 1.22)[0])
-    a.add("</g>", wind(a, [(930, 300, 3, 9, .3), (976, 380, 4, 12, .8)]), "</g>")
-    a.css.append("@keyframes sw{0%,100%{transform:rotate(-.7deg)}50%{transform:rotate(.7deg)}}"
-                 ".swing{transform-origin:500px 70px;animation:sw 7s ease-in-out infinite}"
-                 "@keyframes pan{0%,14%{transform:none}48%,62%{transform:translate(-104px,-119px)}96%,100%{transform:none}}"
-                 ".pan{animation:pan 18s ease-in-out infinite}")
+    desk(a)
+    snapshot(a, 640, -70, 300, 9, "screens/trackio.webp", 1000, 631)
+    b = Book(a, 34, 70, 880, 710, right="#040806")
+    L, R = b.left(), b.right(34)
+    big = 356 / glyphs("GESTÃO", 1000)[1] * 1000
+    b.page(1, f'<image href="{data("screens/book-gestao.webp")}" x="{b.g}" y="78" width="{b.p + 40}" height="{(b.p + 40) * 480 / 1000:.0f}"/>',
+           word("GESTÃO", big, R - 2, 316 + cap(big) + 34, green)[0], word("ATIVA", big, R - 2, 316 + 2 * cap(big) + 50, green)[0],
+           a.para(R + 2, 316 + 2 * cap(big) + 104, "Bank statements in, categorized spending and recurring charges out.", 34, 372, fill="#e7f5ec")[0])
+    b.page(-1, built_with(a, L, 134, STACK["gestao-ativa"], 360, slash="#15803d", size=42, lead=1.28),
+           f'<svg x="{L}" y="558" width="364" height="184" viewBox="0 0 680 344" preserveAspectRatio="xMinYMin slice"><image href="{data("screens/gestao.webp")}" width="800" height="344"/></svg>')
+    plant(a, 1074, 800, (190, 218, 246), .8)
+    a.add("</g>")
     a.save()
 
 
 def stayon():
-    a = Art("stayon", 1000, 960, TEXT["stayon"])
-    amber = "#ff9f1a"
-    sky(a, [(0, "#ffd3a1"), (.5, "#ff9a5c")], (792, 176, 122), ("#ff4a28", "#dc1f1a"))
-    a.add(dunes("golden", 530, 430))
-    # three phones planted like monoliths
-    ph = [("bloqueio", 738, 196, 4), ("foco", 624, 182, 0), ("sessao", 508, 200, -4)]
-    a.add('<g opacity=".4" filter="url(#soft)" fill="#4a0d0c"><path d="M560 650L960 650L820 740L380 740Z"/></g>')
-    for i, (n, x, y, rot) in enumerate(ph):
-        a.add(f'<g class="ph" style="animation-delay:-{i * 1.3}s"><image href="{data(f"screens/stayon-{n}.webp")}" x="{x}" y="{y}" '
-              f'width="214" height="{214 * 851 / 400:.0f}" transform="rotate({rot} {x + 107} 640)"/></g>')
-    # the stop sign
-    cx, cy, R = 262, 306, 246
-    pts = lambda r, ox=0, oy=0: " ".join(
-        f"{cx + ox + r * math.cos(math.radians(22.5 + 45 * k)):.1f},{cy + oy + r * math.sin(math.radians(22.5 + 45 * k)):.1f}" for k in range(8))
-    a.add(post(a, cx, 520, 700, 34, (-150, 50)))
-    a.add(f'<polygon points="{pts(R, 14, -10)}" fill="{DEEP}"/><polygon points="{pts(R)}" fill="{RED}"/>'
-          f'<polygon points="{pts(R - 20)}" fill="#080808"/>'
-          f'<polygon points="{pts(R - 32)}" fill="none" stroke="#3a2a12" stroke-width="7"/>'
-          f'<polygon class="ring" points="{pts(R - 32)}" fill="none" stroke="{amber}" stroke-width="7" pathLength="100" stroke-dasharray="100"/>')
-    p, tw = glyphs("STAYON", 124)
-    a.add(f'<path transform="translate({cx - tw / 2:.0f},276)" d="{"".join(p)}" fill="#fff"/>')
-    a.add(a.para(cx, 340, "Blocks distracting apps until your focus session ends.", 36, 350, fill="#f5f5f5", anchor="middle")[0])
-    # the stack
-    a.add(post(a, 150, 860, 936, 28, (-70, 20)), post(a, 850, 860, 936, 28, (-70, 20)),
-          mound(150, 934, 76, "#f0622b"), mound(850, 934, 76, "#ee5c28"))
-    a.add(board(40, 634, 906, 250, "#080808", 16, 14))
-    a.add(a.flow(74, 699, STACK["stayon"], 41, 850, "#f5f5f5", amber, 1.24)[0])
-    a.add(wind(a, [(912, 300, 3, 9, .3), (946, 420, 4, 12, .8)], "#ffc89a"), "</g>")
-    a.css.append("@keyframes ring{0%{stroke-dashoffset:0}80%,92%{stroke-dashoffset:100}100%{stroke-dashoffset:0}}"
-                 ".ring{animation:ring 15s linear infinite}"
-                 "@keyframes ph{0%,100%{transform:none}50%{transform:translateY(-9px)}}.ph{animation:ph 6s ease-in-out infinite}")
+    a = Art("stayon", 1000, 900, TEXT["stayon"])
+    desk(a, True)
+    pencil(a, 38, 170, 440, -5)
+    b = Book(a, 86, 54, 880, 780, left="#000000")
+    R = b.right()
+    size = 354 / glyphs("STAYON", 1000)[1] * 1000
+    y = 96 + cap(size)
+    b.page(1, word("STAYON", size, R - 3, y, INK)[0],
+           a.para(R, y + 52, "Blocks distracting apps until your focus session ends.", 34, 356)[0],
+           built_with(a, R, y + 186, STACK["stayon"], 356, slash="#b45f06", size=39, lead=1.18))
+    b.page(-1, f'<image class="ph" href="{data("screens/book-stayon.webp")}" x="{b.g - b.p - 34}" y="110" width="{b.p * .55 / .49:.0f}" '
+           f'height="{b.p * .55 / .49 * 1228 / 900:.0f}"/>')
+    a.add("</g>")
+    a.css.append("@keyframes ph{0%,100%{transform:none}50%{transform:translateY(-14px)}}.ph{animation:ph 7s ease-in-out infinite}")
     a.save()
 
 
 def orbia():
     a = Art("orbia", 1000, 1010, TEXT["orbia"])
-    gold, blue = "#f5c77e", "#5b8def"
-    sky(a, [(0, "#4a1220"), (.3, "#b8201e"), (.62, "#ff6b35")], (170, 610, 150), ("#ff4a2b", "#d81a1a"), "#ff7a3c")
-    a.add(dunes("dusk", 580, 430))
-    a.add(post(a, 500, 40, 966, 36, (-180, 30), .6), mound(500, 966, 92, "#8c1b14"))
-    a.add(board(46, 44, 896, 372, "#0a0c12", 16, 14))
-    a.defs.append('<clipPath id="sc"><rect x="430" y="76" width="482" height="308" rx="8"/></clipPath>')
-    a.add(f'<g clip-path="url(#sc)"><image href="{data("screens/orbia-mapa.webp")}" x="260" y="76" width="652" height="308"/></g>'
-          f'<rect x="430" y="76" width="482" height="308" rx="8" fill="none" stroke="#3b3526" stroke-width="3"/>')
+    desk(a)
+    mug(a, 30, 960, 90, 60)
+    b = Book(a, 34, 50, 900, 890)
+    L, R = b.left(), b.right()
+    x0, mw = b.g - b.p, 2 * b.p
+    mh = mw * 425 / 900
+    img = f'<image href="{data("screens/orbia-mapa.webp")}" x="{x0}" y="-36" width="{mw}" height="{mh:.0f}"/>'
+    a.defs.append(f'<g id="mp"><clipPath id="mc"><rect x="{x0}" y="50" width="{mw}" height="236"/></clipPath><g clip-path="url(#mc)">{img}</g></g>')
     pin = "M0 0C-5-15-17-21-17-35A17 17 0 1 1 17-35C17-21 5-15 0 0Z"
-    for i, (x, y) in enumerate(((520, 296), (610, 258), (716, 216), (640, 168))):
-        a.add(f'<g transform="translate({x},{y})"><g class="pin" style="animation-delay:{i * .35:.2f}s"><path d="{pin}" fill="{RED}" '
-              f'stroke="{CREAM}" stroke-width="3"/><circle cy="-35" r="6" fill="{CREAM}"/></g></g>')
-    a.add(f'<image class="orb" href="{data("screens/orbia-icon.webp")}" x="78" y="78" width="92" height="92"/>')
-    a.add(word("ORBIA", 112, 184, 164, "#ffffff")[0])
-    a.add(a.para(80, 218, "Companies, their projects and yearly surveys in one panel. Portfolio version of a team project.", 33, 334, 1.2,
-                 fill="#ece6d8")[0])
-    # direction boards
-    y = 440
-    for i, row in enumerate(ORBIA_ROWS):
-        w = 0
-        size = 41
-        gap = width("  /  ", size)
-        w = sum(width(t, size) for t in row) + gap * (len(row) - 1) + 104
-        x = 500 - w / 2 + (26 if i % 2 else -26)
-        x = min(max(x, 24), 976 - w)
-        h = 82
-        if i % 2:
-            shp = lambda k, ox=0, oy=0: (f"M{x + k + ox} {y + k + oy}H{x + w - 34 - k * .4 + ox}L{x + w - k * 1.4 + ox} {y + h / 2 + oy}"
-                                         f"L{x + w - 34 - k * .4 + ox} {y + h - k + oy}H{x + k + ox}Z")
-        else:
-            shp = lambda k, ox=0, oy=0: (f"M{x + w - k + ox} {y + k + oy}H{x + 34 + k * .4 + ox}L{x + k * 1.4 + ox} {y + h / 2 + oy}"
-                                         f"L{x + 34 + k * .4 + ox} {y + h - k + oy}H{x + w - k + ox}Z")
-        dark = i % 2 == 0
-        a.add(f'<path d="{shp(0, 9, -8)}" fill="{DEEP}"/><path d="{shp(0)}" fill="{RED}"/>'
-              f'<path d="{shp(9)}" fill="{"#0a0c12" if dark else CREAM}"/>')
-        a.add(a.flow(x + w / 2 + (-9 if i % 2 else 9), y + 55, row, size, 2000, CREAM if dark else INK, gold if dark else RED, anchor="middle")[0])
-        y += 98
-    a.add(wind(a, [(960, 300, 3, 9, .3), (992, 420, 4, 12, .8)], "#ff9a6a"), "</g>")
-    a.css.append("@keyframes pin{0%{transform:translateY(-300px)}7%{transform:none}10%{transform:translateY(-14px)}13%,100%{transform:none}}"
-                 ".pin{animation:pin 9s ease-in infinite both}"
-                 "@keyframes orb{to{transform:rotate(360deg)}}.orb{transform-origin:124px 124px;animation:orb 24s linear infinite}")
+    pins = lambda ps: "".join(
+        f'<g transform="translate({x},{y})"><g class="pin" style="animation-delay:{1.8 + i * .3:.1f}s"><path d="{pin}" fill="{ORANGE}" stroke="{PAPER}" stroke-width="3"/>'
+        f'<circle cy="-35" r="6" fill="{PAPER}"/></g></g>' for i, (x, y) in enumerate(ps))
+    b.page(1, '<use href="#mp"/>', pins(((548, 182), (640, 136), (738, 154))),
+           built_with(a, R, 332, STACK["orbia"], 372, slash="#a9740f", size=39, lead=1.19))
+    size = 366 / glyphs("ORBIA", 1000)[1] * 1000
+    b.page(-1, '<use href="#mp"/>', pins(((226, 192), (420, 214))),
+           word("ORBIA", size, L - 4, 326 + cap(size), INK)[0],
+           a.para(L, 326 + cap(size) + 64, "Companies, their projects and yearly surveys in one panel.", 36, 368)[0],
+           a.para(L, 326 + cap(size) + 206, "Portfolio version of a team project.", 30, 368, fill=EMBER)[0],
+           f'<svg x="{L}" y="728" width="364" height="176" viewBox="0 10 800 387" preserveAspectRatio="xMidYMin slice"><image href="{data("screens/book-orbia.webp")}" width="800" height="493"/></svg>')
+    pencil(a, 962, 330, 430, 3)
+    a.add("</g>")
+    a.css.append("@keyframes pin{0%{transform:translateY(-300px)}70%{transform:none}84%{transform:translateY(-12px)}100%{transform:none}}"
+                 ".pin{animation:pin .8s ease-in both}")
     a.save()
 
 
@@ -519,18 +471,22 @@ def icon(name, cx, cy, size):
 
 def night():
     names = "; ".join(f"{t}: {', '.join(n for n, _ in items)}" for t, items, _, _ in CONSTELLATIONS)
-    a = Art("tech-stack", 1000, 1150, f"Night sky with four constellations. {names}.")
-    sky(a, [(0, NIGHT), (.55, "#12101a"), (.86, "#2b1420"), (1, "#3a1620")])
+    a = Art("tech-stack", 1000, 1040, f"Night sky with four constellations. {names}.")
+    frame(a, NIGHT)
     rnd = random.Random(20)
     dots = []
     for i in range(170):
-        x, y, r = rnd.uniform(8, 992), rnd.uniform(8, 990), rnd.choice((1, 1.3, 1.6, 2.3))
+        x, y, r = rnd.uniform(8, 992), rnd.uniform(8, 1032), rnd.choice((1, 1.3, 1.6, 2.3))
         tw = f' class="tw" style="animation-delay:-{rnd.uniform(0, 5):.1f}s"' if i % 5 == 0 else ""
         dots.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r}"{tw}/>')
     a.add(f'<g fill="{CREAM}" opacity=".62">{"".join(dots)}</g>')
     a.defs += [rad("halo", [(0, "#ffb27d", .55), (.5, ORANGE, .2), (1, ORANGE, 0)]),
                lin("tail", [(0, CREAM, 0), (1, CREAM, 1)], 1, 0)]
     a.add('<g transform="rotate(24 200 60)"><rect class="shoot" x="0" y="60" width="150" height="3" rx="1.5" fill="url(#tail)"/></g>')
+    # the jump through the stars that opens this section on the site
+    rays = "".join(f'<rect x="{rnd.uniform(60, 420):.0f}" y="-1.5" width="{rnd.uniform(60, 240):.0f}" height="{rnd.choice((2, 3, 4))}" rx="2" '
+                   f'transform="rotate({i * 7.5 + rnd.uniform(-3, 3):.1f})"/>' for i in range(48))
+    a.add(f'<g transform="translate(500,520)"><g class="warp" fill="#ffc9a8" opacity="0">{rays}</g></g>')
     R = 52
     for q, (title, items, pos, edges) in enumerate(CONSTELLATIONS):
         ox, oy = 24 + (q % 2) * 498, 36 + (q // 2) * 492
@@ -552,8 +508,9 @@ def night():
             a.add(a.text(x, y + R + 38, label, 42, "S", CREAM, "middle",
                          'stroke="#0e0c14" stroke-width="9" stroke-linejoin="round" paint-order="stroke"'))
         a.add("</g>")
-    a.add(dunes("night", 935, 260), "</g>")
-    a.css.append("@keyframes tw{50%{opacity:.15}}.tw{animation:tw 4s ease-in-out infinite}"
+    a.add("</g>")
+    a.css.append("@keyframes warp{0%{transform:scale(.1);opacity:0}30%{opacity:.9}100%{transform:scale(3.4);opacity:0}}.warp{animation:warp 1.5s ease-in both}"
+                 "@keyframes tw{50%{opacity:.15}}.tw{animation:tw 4s ease-in-out infinite}"
                  "@keyframes halo{50%{opacity:.45}}.halo{animation:halo 5s ease-in-out infinite}"
                  "@keyframes ln{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}.ln{animation:ln 1.2s ease-out both}"
                  "@keyframes shoot{0%,86%{transform:translateX(-300px);opacity:0}88%{opacity:1}96%,100%{transform:translateX(1200px);opacity:0}}"
@@ -561,26 +518,31 @@ def night():
     a.save()
 
 
-# ---------------------------------------------------------------- 5. sunset
+# ---------------------------------------------------------------- 5. back cover
 
 def footer():
-    a = Art("footer", 1000, 480, "The red sun sets behind the word BEIRUTH, standing in the dunes as the first stars come out.")
-    sky(a, [(0, "#1c0d16"), (.3, "#7a1420"), (.62, "#ff6b35")], (500, 210, 158), ("#ff5230", "#d81a1a"), "#ff7a3c", "set")
-    a.add('<rect class="nt" width="1000" height="480" fill="#0b0b10" opacity=".12"/>')
-    rnd = random.Random(4)
-    a.add(f'<g class="st" fill="{CREAM}" opacity=".35">' + "".join(
-        f'<circle cx="{rnd.uniform(10, 990):.0f}" cy="{rnd.uniform(8, 200):.0f}" r="{rnd.choice((1.2, 1.6, 2.2))}"/>' for _ in range(60)) + "</g>")
-    a.add(dunes("sunset", 140, 340))
-    a.defs += [lin("fc", [(0, "#fffaf2"), (1, "#f0d9c4")]), lin("sd", [(0, "#ff6b35"), (1, "#7d0c12")])]
-    s = fit("BEIRUTH", 860)
-    l, w = letters(a, "BEIRUTH", s, 62, 384, "url(#fc)", "url(#sd)", 18, pid="b")
-    a.add(l, dunes("sunset-front", 140, 340))
-    a.add('<rect class="dk" y="0" width="1000" height="480" fill="#0b0b10" opacity="0"/></g>')
-    a.css.append("@keyframes set{0%,8%{transform:translateY(-40px)}62%,100%{transform:translateY(330px)}}"
-                 "@keyframes nt{0%,12%{opacity:0}70%,100%{opacity:.86}}@keyframes st{0%,30%{opacity:0}75%,100%{opacity:1}}"
-                 "@keyframes dk{0%,20%{opacity:0}75%,100%{opacity:.2}}"
-                 ".set{animation:set 15s ease-in-out infinite alternate}.nt{animation:nt 15s ease-in-out infinite alternate}"
-                 ".st{animation:st 15s ease-in-out infinite alternate}.dk{animation:dk 15s ease-in-out infinite alternate}")
+    a = Art("footer", 1000, 560, "Let's get the next project off the page. Matheus Beiruth's 3D character stands in front of a line of technology icons.")
+    frame(a, ORANGE)
+    a.defs.append('<clipPath id="pn"><path transform="translate(16,18) scale(.688,.702)" d="M25 36H540C565 36 570 0 600 0H807C837 0 842 36 867 36H1382Q1407 36 1407 61V697Q1407 722 1382 722'
+                  'H1240C1220 722 1215 747 1195 747H212C192 747 187 722 167 722H25Q0 722 0 697V61Q0 36 25 36Z"/></clipPath>')
+    a.add(f'<g clip-path="url(#pn)"><rect width="1000" height="560" fill="{INK}"/>'
+          f'<g class="topo" transform="translate(-20,0) scale(.75)">{(SRC / "topo.svg").read_text(encoding="utf8")}</g>')
+    big = lambda t, x, y: word(t, 104, x, y, CREAM)[0]
+    w1, w2 = glyphs("LET'S GET", 104)[1], width("the next", 84, "L")
+    x = 500 - (w1 + 20 + w2) / 2
+    a.add(big("LET'S GET", x, 136), a.text(x + w1 + 20, 136, "the next", 84, "L", "#ffa27c"))
+    w1, w2 = width("project", 84, "L"), glyphs("OFF THE PAGE", 104)[1]
+    x = 500 - (w1 + 20 + w2) / 2
+    a.add(a.text(x, 230, "project", 84, "L", "#ffa27c"), big("OFF THE PAGE", x + w1 + 20, 230))
+    names = ["python", "fastapi", "django", "java", "spring", "typescript", "react", "nextjs", "kotlin", "postgresql", "docker"]
+    step = 118
+    a.defs.append('<g id="row">' + "".join(f'<circle cx="{59 + i * step}" cy="400" r="44" fill="{CREAM}"/>' + icon(n, 59 + i * step, 400, 52)
+                                           for i, n in enumerate(names)) + "</g>")
+    run = step * len(names)
+    a.add(f'<g class="run"><use href="#row"/><use href="#row" x="{run}"/></g>')
+    a.add(f'<image class="me" href="{data("chibi.webp")}" x="330" y="248" width="340" height="316"/></g></g>')
+    a.css.append(f"@keyframes run{{to{{transform:translateX(-{run}px)}}}}.run{{animation:run 34s linear infinite}}"
+                 "@keyframes me{0%,100%{transform:translateY(6px)}50%{transform:none}}.me{animation:me 5s ease-in-out infinite}")
     a.save()
 
 
@@ -591,26 +553,20 @@ STACK = {
                 "Swagger / OpenAPI", "Maven", "JUnit 5", "AssertJ", "Mockito", "Cucumber", "Docker Compose", "HTML", "CSS", "JavaScript"],
     "transflow": ["Python 3.11", "FastAPI", "Pydantic", "RabbitMQ", "FastStream", "MongoDB", "Motor", "Redis", "pytest",
                   "Docker Compose", "Nginx", "HTML5", "Tailwind CSS", "JavaScript"],
-    "gestao-ativa": ["Next.js 16", "React 19", "TypeScript 5", "Recharts", "Framer Motion", "Lucide React", "React Dropzone",
-                     "Python 3.11 / 3.12", "FastAPI", "Uvicorn", "SQLite", "pandas", "pdfplumber", "thefuzz", "slowapi",
-                     "Stripe", "PostHog", "Vercel Analytics", "Vercel", "Render"],
+    "gestao-ativa": ["Next.js 16", "React 19", "TypeScript 5", "Recharts", "Framer Motion", "Python", "FastAPI", "Uvicorn",
+                     "slowapi", "pdfplumber", "pandas", "thefuzz", "SQLite", "Stripe", "Vercel", "Render"],
     "stayon": ["React Native 0.81", "Expo SDK 54", "TypeScript", "Expo Router", "Kotlin native module", "AsyncStorage",
                "SecureStore", "IndexedDB", "XChaCha20-Poly1305", "node --test", "tsx", "ESLint", "GitHub Actions"],
+    "orbia": ["Python 3.11+", "Django 5.2", "Gunicorn", "WhiteNoise", "Pillow", "django-allauth", "SimpleJWT", "crispy-forms",
+              "python-dotenv", "PostgreSQL", "SQLite", "psycopg", "dj-database-url", "xhtml2pdf", "Bootstrap 5.3", "Leaflet 1.9",
+              "Chart.js 4", "Font Awesome 6", "geopy", "Nominatim / OpenStreetMap", "Inter"],
 }
-ORBIA_ROWS = [
-    ["Python 3.11+", "Django 5.2", "Gunicorn", "WhiteNoise", "Pillow"],
-    ["django-allauth", "SimpleJWT", "crispy-forms", "python-dotenv"],
-    ["PostgreSQL", "SQLite", "psycopg", "dj-database-url", "xhtml2pdf"],
-    ["Bootstrap 5.3", "Leaflet 1.9", "Chart.js 4", "Font Awesome 6"],
-    ["geopy", "Nominatim / OpenStreetMap", "Inter"],
-]
-STACK["orbia"] = [t for r in ORBIA_ROWS for t in r]
 TEXT = {
-    "trackio": "Morning. Trackio billboard with its task list on screen.",
-    "transflow": "Noon. TransFlow road arrow with its control panel on screen.",
-    "gestao-ativa": "Afternoon. Gestão Ativa sign hanging from chains, with its financial overview on screen.",
-    "stayon": "Golden hour. StayOn stop sign beside three phones showing the app.",
-    "orbia": "Dusk. Orbia signpost with its company map.",
+    "trackio": "A book open on a desk at the Trackio spread, with its task list on screen.",
+    "transflow": "The TransFlow spread: a ride travels a road on the left page, its control panel is on the right.",
+    "gestao-ativa": "The Gestão Ativa spread, with its dashboard on two monitors.",
+    "stayon": "The StayOn spread, with two phones showing a focus session and the weekly routine.",
+    "orbia": "The Orbia spread, with its company map printed across both pages.",
 }
 
 if __name__ == "__main__":
