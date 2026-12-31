@@ -18,6 +18,17 @@ Write to me at matheusbeiruth10@gmail.com.
 - Studying LLMs, RAG, agents and the Model Context Protocol (MCP)
 - Next project: a RAG system with FastAPI, PostgreSQL/pgvector and quality evaluation
 
+## Tech stack
+
+<img src="./docs/readme/tech-stack.svg" width="100%" alt="A starry sky. Twenty technologies shine as stars in four constellations, listed in the table below." />
+
+| Constellation | Technologies |
+|---|---|
+| **Backend** | Python, FastAPI, Django, Java, Spring Boot |
+| **Frontend & mobile** | TypeScript, JavaScript, React / React Native, Next.js, Kotlin |
+| **Data & messaging** | PostgreSQL, MySQL, MongoDB, Redis, RabbitMQ, Pandas |
+| **Tools** | Docker, Linux, Git, GitHub Actions |
+
 ## Projects
 
 Each page of the book opens its repository.
@@ -51,17 +62,6 @@ Each page of the book opens its repository.
 <a href="https://github.com/BeiruthDEV/Orbia">
   <img src="./docs/readme/orbia.svg" width="100%" alt="Orbia: Companies, their projects and yearly surveys in one panel. Portfolio version of a team project. Stack: Python 3.11+, Django 5.2, Gunicorn, WhiteNoise, Pillow, django-allauth, SimpleJWT, crispy-forms, python-dotenv, PostgreSQL, SQLite, psycopg, dj-database-url, xhtml2pdf, Bootstrap 5.3, Leaflet 1.9, Chart.js 4, Font Awesome 6, geopy, Nominatim / OpenStreetMap, Inter." />
 </a>
-
-## Tech stack
-
-<img src="./docs/readme/tech-stack.svg" width="100%" alt="A starry sky. Twenty technologies shine as stars in four constellations, listed in the table below." />
-
-| Constellation | Technologies |
-|---|---|
-| **Backend** | Python, FastAPI, Django, Java, Spring Boot |
-| **Frontend & mobile** | TypeScript, JavaScript, React / React Native, Next.js, Kotlin |
-| **Data & messaging** | PostgreSQL, MySQL, MongoDB, Redis, RabbitMQ, Pandas |
-| **Tools** | Docker, Linux, Git, GitHub Actions |
 
 <p align="center">
   <img src="./docs/readme/footer.svg" width="100%" alt="Let's get the next project off the page. Matheus's 3D character stands in front of a line of technology icons." />
